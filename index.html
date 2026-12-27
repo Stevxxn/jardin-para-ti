@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un jardín para Danae</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2a1b5e;color:#fff}canvas{position:fixed;inset:0;width:100%;height:100%}</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a1b5e">
+</head>
+<body>
+<div id="load" style="position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(20,10,45,.55);font:italic 26px Georgia,serif">Toca para abrir tu jardín 🦇</div>
+<canvas id="campo"></canvas>
+<script>
+/* Campo de flores en perspectiva al atardecer */
+(() => {
+const c = document.getElementById("campo"), g = c.getContext("2d"), R = Math.random, TAU = Math.PI*2;
+let W, H, sky;
+function sprite(w, hh, fn){ const s = document.createElement("canvas"); s.width = w; s.height = hh; fn(s.getContext("2d")); return s; }
+const pasto = [0,1,2,3].map(() => sprite(256, 256, x => {
+  const so = x.createRadialGradient(128,246,5,128,246,110); so.addColorStop(0,"rgba(20,14,6,.55)"); so.addColorStop(1,"rgba(20,14,6,0)");
+  x.fillStyle = so; x.fillRect(0,190,256,66);
+  for (let i = 0; i < 150; i++) { const bx = 128+(R()-.5)*170, alto = 40+R()*R()*170, curva = (R()-.5)*90, an = 2+R()*4;
+    const gr = x.createLinearGradient(0,256,0,256-alto); gr.addColorStop(0,"#17290f"); gr.addColorStop(.6,["#3d6426","#557a2c","#6e8a34"][i%3]); gr.addColorStop(1,R()<.25?"#e0c06a":"#9db555");
+    x.fillStyle = gr; x.beginPath(); x.moveTo(bx-an,256); x.quadraticCurveTo(bx-an*.5,256-alto*.7,bx+curva,256-alto); x.quadraticCurveTo(bx+an,256-alto*.6,bx+an,256); x.fill(); }
+}));
+function hoja(x, px, py, ang, L){ x.save(); x.translate(px,py); x.rotate(ang);
+  const gr = x.createLinearGradient(0,-L*.2,0,L*.2); gr.addColorStop(0,"#7a9a42"); gr.addColorStop(1,"#2c4d1c"); x.fillStyle = gr;
+  x.beginPath(); x.moveTo(0,0); x.quadraticCurveTo(L*.45,-L*.3,L,0); x.quadraticCurveTo(L*.45,L*.22,0,0); x.fill();
+  x.strokeStyle = "rgba(220,235,160,.4)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0,0); x.lineTo(L*.85,0); x.stroke(); x.restore(); }
+function flor(c1, c2, n, ancho, centro, espiga){ return sprite(256, 512, x => {
+  const tallo = () => { x.beginPath(); x.moveTo(128,512); x.bezierCurveTo(100,400,150,260,128,136); x.stroke(); };
+  x.lineCap = "round"; x.strokeStyle = "#355a22"; x.lineWidth = 8; tallo(); x.strokeStyle = "#86a64c"; x.lineWidth = 2.5; tallo();
+  for (let i = 0; i < 5; i++) { const s = i%2?1:-1; hoja(x, 126, 280+i*42+R()*20, s>0 ? -.3-R()*.8 : Math.PI+.3+R()*.8, 45+R()*50); }
+  if (espiga) { for (let i = 0; i < 130; i++) { const k = i/130, px = 128+(R()-.5)*75*(.25+k*.75), py = 20+k*260;
+      x.fillStyle = R()<.5?c1:c2; x.beginPath(); x.ellipse(px,py,7+k*4,10+k*4,(px-128)/40,0,TAU); x.fill();
+      x.fillStyle = "rgba(255,230,240,.45)"; x.beginPath(); x.arc(px-2,py-4,3,0,TAU); x.fill(); } return; }
+  x.translate(128,136); x.rotate((R()-.5)*.5); x.scale(1,.55+R()*.25);
+  for (let capa = 0; capa < 2; capa++) for (let i = 0; i < n; i++) {
+    x.save(); x.rotate((i+capa*.5)/n*TAU + (R()-.5)*.18);
+    const L = (capa ? 86 : 122)*(.88+R()*.14), a = ancho*2*(capa?.8:1);
+    const forma = () => { x.beginPath(); x.moveTo(0,0); x.bezierCurveTo(L*.35,-a, L*.9,-a*1.05, L*.98,-a*.3); x.quadraticCurveTo(L*.9,0,L,a*.3); x.bezierCurveTo(L*.9,a*1.05,L*.35,a,0,0); };
+    const gr = x.createRadialGradient(0,0,8,0,0,L); gr.addColorStop(0,c2); gr.addColorStop(.65,c1); gr.addColorStop(1,c1);
+    x.shadowColor = "rgba(50,0,25,.45)"; x.shadowBlur = 10; x.fillStyle = gr; forma(); x.fill(); x.shadowBlur = 0;
+    x.save(); forma(); x.clip();
+    for (let v = -4; v <= 4; v++) { x.strokeStyle = v%2 ? "rgba(255,255,255,.22)" : "rgba(90,0,40,.2)"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(8,0); x.quadraticCurveTo(L*.5,v*a*.12,L,v*a*.22); x.stroke(); }
+    const luz = x.createLinearGradient(0,-a,0,a); luz.addColorStop(0,"rgba(255,225,180,.38)"); luz.addColorStop(.5,"rgba(255,225,180,0)"); luz.addColorStop(1,"rgba(60,0,50,.25)");
+    x.fillStyle = luz; x.fillRect(0,-a,L,a*2); x.restore(); x.restore(); }
+  x.fillStyle = centro; x.beginPath(); x.arc(0,0,23,0,TAU); x.fill();
+  for (let i = 0; i < 110; i++) { const a = R()*TAU, d = Math.sqrt(R())*30; x.fillStyle = ["#ffd54a","#d98a12","#3d1f0c"][R()*3|0]; x.beginPath(); x.arc(Math.cos(a)*d,Math.sin(a)*d,1.5+R()*2.2,0,TAU); x.fill(); }
+}); }
+const crear = () => [
+  flor("#f4511e","#a80f12",6,38,"#24121a"), flor("#e0263a","#7d0618",5,42,"#1d0d14"),
+  flor("#ff9ccb","#d63384",8,22,"#f2b21b"), flor("#ffd4e8","#ee6aa7",8,22,"#f2b21b"),
+  flor("#fffdf7","#f1dfe8",13,10,"#f5b800"), flor("#ffd23f","#f08a00",12,11,"#6b3a10"),
+  flor("#8f6bff","#4b2fb3",0,0,"",true), flor("#7fa8ff","#3b55c4",9,14,"#fff1a8")];
+const v1 = crear(), v2 = crear(), tipos = v1.concat(v2);
+const campo = [...Array(3800)].map(() => ({ x: (R()-.5)*60, z: R()*36, h: .55+R()*.5, s: .4+R()*.25, p: R()*7,
+  t: tipos[(R()<.04 ? 6 : [0,0,1,2,2,2,3,3,4,5,7][R()*11|0]) + (R()<.5?0:8)] }));
+campo.push(...[...Array(1800)].map(() => ({ x: (R()-.5)*55, z: R()*36, h: .3+R()*.25, s: .8+R()*.6, p: R()*7, t: pasto[R()*4|0], pasto: true })));
+function cielo(){
+  const d = Math.min(devicePixelRatio||1, 1.5); W = innerWidth; H = innerHeight; c.width = W*d; c.height = H*d; g.setTransform(d,0,0,d,0,0);
+  sky = sprite(W*d, H*d, x => { x.scale(d,d); const hz = H*.4;
+    const gr = x.createLinearGradient(0,0,0,hz); [[0,"#7f86c9"],[.45,"#e8a3a8"],[.8,"#ffc48a"],[1,"#fff0b8"]].forEach(a => gr.addColorStop(...a));
+    x.fillStyle = gr; x.fillRect(0,0,W,hz);
+    const mancha = (px,py,rx,ry,col) => { x.save(); x.translate(px,py); x.scale(1,ry/rx); const r = x.createRadialGradient(0,0,0,0,0,rx); r.addColorStop(0,col); r.addColorStop(1,col.slice(0,7)+"00"); x.fillStyle = r; x.fillRect(-rx,-rx,rx*2,rx*2); x.restore(); };
+    mancha(W*.5,hz*.86,Math.max(W*.5,220),hz*.5,"#fffbe0ff");
+    for (let i = 0; i < 9; i++) { const cx = R()*W, cy = hz*(.15+R()*.5); for (let j = 0; j < 9; j++) mancha(cx+(R()-.5)*140, cy+(R()-.5)*30, 30+R()*60, 14+R()*22, "#d98595aa"); }
+    const suelo = x.createLinearGradient(0,hz,0,H); suelo.addColorStop(0,"#e9a08c"); suelo.addColorStop(.12,"#8c7a48"); suelo.addColorStop(1,"#1f3d1c");
+    x.fillStyle = suelo; x.fillRect(0,hz,W,H-hz);
+    for (let i = 0; i < W*14; i++) { const k = R()**1.6, y = hz+3+k*(H-hz), px = R()*W, s = 1+k*7;
+      if (R()<.45) { x.fillStyle = ["#2b1d10","#4a321b","#6b4a27","#8d7453"][R()*4|0]; x.beginPath(); x.ellipse(px,y,s,s*.45,0,0,TAU); x.fill(); }
+      else { x.strokeStyle = ["#1f3a14","#3f6225","#668433","#a89a4c"][R()*4|0]; x.lineWidth = .6+k*2; x.beginPath(); x.moveTo(px,y); x.quadraticCurveTo(px,y-s*2,px+(R()-.5)*s*3,y-s*3); x.stroke(); } }
+    const bruma = x.createLinearGradient(0,hz,0,hz+H*.14); bruma.addColorStop(0,"rgba(255,190,140,.85)"); bruma.addColorStop(1,"rgba(255,190,140,0)");
+    x.fillStyle = bruma; x.fillRect(0,hz,W,H*.14);
+  });
+}
+cielo(); addEventListener("resize", cielo);
+let t0 = 0;
+(function draw(now = 0){
+  requestAnimationFrame(draw);
+  t0 = document.getElementById("load") ? now : t0 || now; const t = (now-t0)/1000;
+  g.drawImage(sky,0,0,W,H);
+  const k = Math.min(1,t/14), e = k*k*(3-2*k), cam = 4.5-3.1*e, f = Math.max(H*.75, W*.6), hz = H*.4, viaje = t*.45;
+  for (const o of campo) o.d = ((o.z-viaje)%36+36)%36 + 1.3;
+  campo.sort((a,b) => b.d-a.d);
+  for (const o of campo) {
+    const e2 = f/o.d, sx = W/2 + (o.x + Math.sin(now/900+o.p)*.03)*e2, w = o.s*e2, hh = o.pasto ? o.h*e2*1.5 : w*2, y = hz + (cam-o.h)*e2;
+    if (sx < -w || sx > W+w || (o.pasto ? hz+cam*e2-hh : y-hh*.3) > H) continue;
+    g.globalAlpha = Math.min(1, (37.3-o.d)/8, (o.d-1.2)*2);
+    g.drawImage(o.t, sx-w/2, o.pasto ? hz+cam*e2-hh : y-hh*.27, w, hh);
+  }
+  g.globalAlpha = 1;
+})();
+})();
+</script>
+<canvas id="bats" style="pointer-events:none;z-index:2"></canvas>
+<div id="msg" style="position:fixed;top:14%;width:90%;left:5%;text-align:center;z-index:2;pointer-events:none;font:italic 30px Georgia,serif;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .4s"></div>
+<script>
+/* Murciélagos para Danae */
+(() => {
+const c = document.getElementById("bats"), g = c.getContext("2d"), msg = document.getElementById("msg");
+const MENSAJE_FINAL = "Para mi guambra de ojos cafés, te quiero mucho 🦇💗";
+let W, H;
+function size(){ const d = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight; c.width = W*d; c.height = H*d; g.setTransform(d,0,0,d,0,0); }
+addEventListener("resize", size); size();
+const R = Math.random, clamp = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp(v); return v*v*(3-2*v); };
+
+// 10 posiciones de aleteo
+const frames = [...Array(10)].map((_, f) => {
+  const s = document.createElement("canvas"); s.width = s.height = 240;
+  const x = s.getContext("2d"), l = -Math.sin(f/10*Math.PI*2)*50;
+  x.translate(120,120); x.fillStyle = "#24142e"; x.strokeStyle = "#5a3a66"; x.lineWidth = 2;
+  for (const e of [1,-1]) {
+    x.beginPath(); x.moveTo(e*8,-12); x.quadraticCurveTo(e*50,-45+l*.5,e*112,-10+l);
+    x.quadraticCurveTo(e*88,-6+l*.8,e*78,20+l*.65); x.quadraticCurveTo(e*62,4+l*.5,e*46,28+l*.3); x.quadraticCurveTo(e*30,10,e*8,22); x.fill();
+    x.beginPath(); x.moveTo(e*8,-12); x.quadraticCurveTo(e*50,-45+l*.5,e*112,-10+l); x.moveTo(e*45,-28+l*.35); x.lineTo(e*46,28+l*.3); x.moveTo(e*45,-28+l*.35); x.lineTo(e*78,20+l*.65); x.stroke();
+    x.beginPath(); x.moveTo(e*3,-28); x.lineTo(e*15,-48); x.lineTo(e*15,-20); x.fill();
+  }
+  x.beginPath(); x.ellipse(0,6,13,25,0,0,7); x.arc(0,-22,13,0,7); x.fill();
+  x.fillStyle = "#ffd27a"; for (const e of [-5,5]) { x.beginPath(); x.arc(e,-23,2.2,0,7); x.fill(); }
+  return s;
+});
+
+const bats = [...Array(36)].map((_, i) => ({ i, p: R()*10, s: i ? .2+R()*.22 : .55, x: -.3-R()*.5, y: .15+R()*.6, d: R()*3 }));
+const stars = [...Array(120)].map(() => [R(), R()*.6, R()]);
+let t0 = 0, last = 0;
+function draw(now){
+  requestAnimationFrame(draw);
+  if (document.getElementById("load")) return;
+  if (!t0) t0 = now;
+  const t = (now-t0)/1000, dt = Math.min(.05, (now-(last||now))/1000); last = now;
+  g.clearRect(0,0,W,H);
+  const night = 1 - ease((t-11)/4);
+  if (night > 0) {
+    g.globalAlpha = night;
+    const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#0d0a2c"); sky.addColorStop(1,"#8a4a7d");
+    g.fillStyle = sky; g.fillRect(0,0,W,H);
+    for (const [a,b,k] of stars) { g.globalAlpha = night*(.35+.35*Math.sin(t*2+k*20)); g.fillStyle = k>.7?"#ffd9a8":"#fff"; g.fillRect(a*W, b*H, 1+k*1.5, 1+k*1.5); }
+  }
+  g.globalAlpha = 1;
+  const m = Math.min(W,H);
+  if (t < 40) for (const b of bats) {
+    let tx, ty;
+    if (t < 13) { // viaje: primero el líder, luego la manada
+      const lead = b.i === 0, start = lead ? 0 : 3.5+b.d, k = ease((t-start)/5);
+      tx = W*(lead ? -.2+.75*ease(t/4) : b.x+(.9)*k) + Math.sin(t+b.i)*18;
+      ty = H*(lead ? .42 : b.y) + Math.sin(t*1.7+b.i*2)*22;
+    } else if (t < 19) { // remolino sobre el jardín
+      const a = t*1.3 + b.i/36*6.283, r = m*(.2+.18*(b.i%3)/2);
+      tx = W/2+Math.cos(a)*r; ty = H*.45+Math.sin(a)*r*.6;
+    } else { // se juntan formando un corazón
+      const a = b.i/36*6.283, k = m*.025;
+      tx = W/2 + 16*Math.sin(a)**3*k;
+      ty = H*.48 - (13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*k + Math.sin(t*2+b.i)*4;
+    }
+    if (t > 34) { tx = W/2 + (b.i%2?1:-1)*W*(.3+(b.i%7)/8) + Math.sin(t*2+b.i)*30; ty = -m*.7 - (b.i%5)*40; }
+    if (b.px === undefined) { b.px = tx; b.py = ty; }
+    const f = 1-Math.exp(-dt*(t>34?.9:3)); b.px += (tx-b.px)*f; b.py += (ty-b.py)*f;
+    const sz = m*b.s*(t > 19 ? 1-.55*ease((t-19)/2)*(b.i ? .4 : 1) : 1);
+    g.drawImage(frames[(t*(b.i?14:10)+b.p|0)%10], b.px-sz/2, b.py-sz/2, sz, sz);
+  }
+  // [segundo en que empieza, segundo en que termina, frase]
+  const VOZ = [[1.3,2.4,"Mi vida,"],[2.5,5.3,"no sé poner en palabras todo lo que siento,"],[5.4,7.7,"por eso te hice un jardín."],
+    [7.8,9.2,"Te quiero mucho."],[9.3,11.5,"Mi guambra de ojos cafés,"],[11.6,14.4,"¿qué me hiciste? Estoy tragado"],[14.6,17,"Y yo no sé si vaya al cielo, pero…"]];
+  const frase = VOZ.find(v => t >= v[0] && t < v[1]);
+  const txt = frase ? frase[2] : t>19 ? MENSAJE_FINAL : "";
+  if (txt) msg.textContent = txt;
+  msg.style.opacity = txt ? 1 : 0;
+}
+requestAnimationFrame(draw);
+})();
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");</script>
+<script>
+(() => {
+const tapa = document.getElementById("load"), A = window.AudioContext || window.webkitAudioContext;
+const LOCAL = location.protocol === "file:";
+const datos = LOCAL ? null : fetch("musica.mp3").then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+tapa.addEventListener("click", async () => {
+  const ctx = new A(); ctx.resume(); tapa.textContent = "un momento…";
+  if (LOCAL) new Audio("musica.mp3").play().catch(() => alert("No encuentro musica.mp3 junto a index.html"));
+  else try { const s = ctx.createBufferSource(); s.buffer = await ctx.decodeAudioData(await datos); s.connect(ctx.destination); s.start(); } catch (e) {}
+  tapa.remove();
+}, { once: true });
+})();
+</script>
+</body>
+</html>
